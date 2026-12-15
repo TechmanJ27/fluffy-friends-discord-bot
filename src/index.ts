@@ -3,7 +3,9 @@ import path from 'node:path';
 import { Client, Collection, GatewayIntentBits, Partials} from 'discord.js';
 import 'dotenv/config';
 import { fileURLToPath } from 'node:url';
-import {initializeDisabledCache} from "./functions/commandCache.js";
+import {loadMainConfig} from "./helpers/config.js";
+import {joinVc} from "./xp/voice_manager.js";
+import {startVoiceEngine} from "./engines/xp_engine.js";
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.DirectMessages, GatewayIntentBits.MessageContent], partials: [Partials.Channel, Partials.Message] });
 
@@ -33,28 +35,22 @@ for (const folder of commandFolders) {
 	}
 }
 
-const eventsPath = path.join(__dirname, 'events');
-const eventFiles = fs.readdirSync(eventsPath).filter((file) => file.endsWith('.js'));
-
-for (const file of eventFiles) {
-	const filePath = path.join(eventsPath, file);
-	const eventModule = await import(filePath);
-	let event = eventModule.default || eventModule;
-	if (event.default) {
-		event = event.default;
-	}
-
-	if (event.once) {
-		client.once(event.name, (...args) => event.execute(...args));
-	} else {
-		client.on(event.name, (...args) => event.execute(...args));
-	}
-}
-
-initializeDisabledCache();
-
 client.login(process.env.TOKEN);
+
+client.on('ready', () => {
+	console.log('Logged in as ', client.application?.bot?.tag, '!');
+});
 
 client.on('error', (error) => {
 	console.error('A network or Discord API error occurred:', error);
 });
+
+client.on('voiceStateUpdate', async (oldState, newState) => {
+	const runtimeConfig = loadMainConfig();
+	if (runtimeConfig.switches.xpSwitch) {
+		const receiver = await joinVc(client, newState);
+		if (receiver) {
+			await startVoiceEngine(client, receiver, newState);
+		}
+	}
+})

@@ -1,0 +1,28 @@
+{
+  "name": "fluffy-friends-discord-bot",
+  "version": "0.1.0",
+  "description": "A custom bot for the Fluffy Friends discord server",
+  "homepage": "https://github.com/TechmanJ27/fluffy-friends-discord-bot#readme",
+  "bugs": {
+    "url": "https://github.com/TechmanJ27/fluffy-friends-discord-bot/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TechmanJ27/fluffy-friends-discord-bot.git"
+  },
+  "license": "Apache-2.0",
+  "author": "@techmanj27",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  },
+  "dependencies": {
+    "@discordjs/voice": "^0.19.2",
+    "discord.js": "^14.28.1",
+    "dotenv": "^18.0.10"
+  }
+}

@@ -1,1 +1,1 @@
-# fluffy-friends-discord-bot
+# Fluffy Friends Discord Bot
