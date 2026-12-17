@@ -1,13 +1,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Client, Collection, GatewayIntentBits, Partials} from 'discord.js';
+import {Client, Collection, GatewayIntentBits, type Interaction, Partials} from 'discord.js';
 import 'dotenv/config';
 import { fileURLToPath } from 'node:url';
 import {loadMainConfig} from "./helpers/config.js";
-import {joinVc} from "./xp/voice_manager.js";
+import {joinVc} from "./xp/index.js";
 import {startVoiceEngine} from "./engines/xp_engine.js";
+import {interactionRun} from "./helpers/interactionDispatch.js";
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.DirectMessages, GatewayIntentBits.MessageContent], partials: [Partials.Channel, Partials.Message] });
+const client = new Client({ intents: [
+	GatewayIntentBits.Guilds,
+	GatewayIntentBits.GuildMembers,
+	GatewayIntentBits.GuildMessages,
+	GatewayIntentBits.DirectMessages,
+	GatewayIntentBits.MessageContent,
+	GatewayIntentBits.GuildVoiceStates
+	], partials: [
+		Partials.Channel, Partials.Message
+	] });
 
 client.commands = new Collection();
 client.cooldowns = new Collection();
@@ -37,8 +47,8 @@ for (const folder of commandFolders) {
 
 client.login(process.env.TOKEN);
 
-client.on('ready', () => {
-	console.log('Logged in as ', client.application?.bot?.tag, '!');
+client.on('clientReady', () => {
+	console.log('Logged in as ', client.user, '!');
 });
 
 client.on('error', (error) => {
@@ -53,4 +63,6 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
 			await startVoiceEngine(client, receiver, newState);
 		}
 	}
-})
+});
+
+client.on('interactionCreate', async (interaction: Interaction) => {await interactionRun(interaction);});

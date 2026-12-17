@@ -1,6 +1,6 @@
 import type {Client, VoiceState} from "discord.js";
 import type {VoiceReceiver} from "@discordjs/voice";
-import {addVoiceXp, membersInVc} from "../xp/voice_manager.js";
+import {addVoiceXp, membersInVc} from "../xp/index.js";
 
 export async function startVoiceEngine(client: Client, receiver: VoiceReceiver, newState: VoiceState) {
     const tracker = new Map<string, number>();
@@ -24,16 +24,14 @@ export async function startVoiceEngine(client: Client, receiver: VoiceReceiver, 
             if (await membersInVc(client, newState.guild.id, newState.channelId) < 2)
                 clearInterval(cancelWith);
 
-        for (const id in users) {
-            if (receiver.subscriptions.has(id)) continue;
-            receiver.subscribe(id);
-            if (tracker.get(id) ?? -1 > Number(new Date().toISOString()) - 60) {
+        for (const id of users) {
+            if ((tracker.get(id) ?? -1) > Date.now() - 60000) {
                 await addVoiceXp(id);
             }
         }
     }, 60000);
 
     receiver.speaking.on("start",(userId: string) => {
-        tracker.set(userId, Number(new Date().toISOString()));
+        tracker.set(userId, Date.now());
     });
 }
