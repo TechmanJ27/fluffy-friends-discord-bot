@@ -1,6 +1,5 @@
 .idea
 config
-config/config.json
 data
 node_modules
 dist
