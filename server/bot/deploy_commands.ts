@@ -1,11 +1,9 @@
 import { REST, Routes }  from 'discord.js';
-import config from '../config/config.json' with { type: 'json' };
 import fs from 'node:fs';
 import path from 'node:path';
 import 'dotenv/config';
 import { fileURLToPath } from 'node:url';
 
-const clientId = config.clientId;
 const commands = [];
 
 const __filename = fileURLToPath(import.meta.url);
@@ -38,7 +36,7 @@ for (const folder of commandFolders) {
 
 
 // Construct and prepare an instance of the REST module
-const rest = new REST().setToken(process.env.TOKEN!);
+const rest = new REST().setToken(process.env.DISCORD_BOT_TOKEN!);
 
 // and deploy your commands!
 (async () => {
@@ -47,7 +45,7 @@ const rest = new REST().setToken(process.env.TOKEN!);
 
 		// The put method is used to fully refresh all commands in the guild with the current set
 		const data = await rest.put(
-			Routes.applicationCommands(clientId),
+			Routes.applicationCommands(process.env.DISCORD_CLIENT_ID!),
 			{ body: commands }
 		) as unknown[];
 

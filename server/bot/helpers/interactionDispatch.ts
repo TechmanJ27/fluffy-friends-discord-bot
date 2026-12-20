@@ -1,4 +1,4 @@
-import { MessageFlags, Collection, type Interaction } from "discord.js";
+import { MessageFlagsBitField, Collection, type Interaction } from "discord.js";
 
 export async function interactionRun(interaction: Interaction) {
     if (interaction.isAutocomplete()) {
@@ -40,7 +40,7 @@ export async function interactionRun(interaction: Interaction) {
                 const expiredTimestamp = Math.round(expirationTime / 1_000);
                 return interaction.reply({
                     content: `Please wait, you are on a cooldown for \`${command.data.name}\`. You can use it again <t:${expiredTimestamp}:R>.`,
-                    flags: MessageFlags.Ephemeral,
+                    flags: MessageFlagsBitField.Flags.Ephemeral,
                 });
             }
         }
@@ -66,7 +66,7 @@ export async function interactionRun(interaction: Interaction) {
 
         const errorPayload = {
             content: "There was an error while executing this command!",
-            flags: MessageFlags.Ephemeral,
+            flags: MessageFlagsBitField.Flags.Ephemeral,
         } as const;
 
         try {

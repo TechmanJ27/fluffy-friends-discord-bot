@@ -3,3 +3,8 @@ config
 data
 node_modules
 dist
+*.js
+*.d.ts
+*.map
+.env
+package-lock.json
