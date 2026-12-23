@@ -66,7 +66,7 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
 client.on('interactionCreate', async (interaction: Interaction) => {await interactionRun(interaction);});
 
 app.listen(port, () => {
-    console.log(`Example app listening on port ${port}`);
+    console.log(`Listening on port ${port}`);
 });
 
 await client.login(process.env.DISCORD_BOT_TOKEN!);
