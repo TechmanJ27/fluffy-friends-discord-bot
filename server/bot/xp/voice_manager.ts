@@ -17,9 +17,7 @@ export async function joinVc(client: Client, newState: VoiceState) {
 async function shouldJoin(client: Client, state: VoiceState): Promise<boolean> {
   const xpConfig = loadXpConfig();
 
-  const isTrackedChannel = xpConfig.channels.voice.some(
-      (ch: { id: string }) => ch.id === state.channelId
-  );
+  const isTrackedChannel = xpConfig.channels.voice.some((ch: string) => ch === state.channelId)
   if (!isTrackedChannel || !state.channelId) return false;
 
   const memberCount = await membersInVc(client, state.guild.id, state.channelId);

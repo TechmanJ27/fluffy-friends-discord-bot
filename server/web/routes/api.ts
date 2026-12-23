@@ -1,67 +1,110 @@
 import express, { type Request, type Response } from "express";
-import { readSetting, updateSetting, type Setting } from "../../store/settings.js";
+import {
+    readNestedSetting,
+    updateNestedSetting,
+    type Section,
+    readSection,
+} from "../../store/settings.js";
 
 const apiRoutes = express.Router();
 
-const VALID_SETTINGS: ReadonlySet<string> = new Set<Setting>(["XpConfig", "Config", "Xp"]);
+const VALID_SECTIONS: ReadonlySet<string> = new Set<Section>(["XpConfig", "Config", "Xp"]);
+const BLOCKED_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 
-function isValidSetting(value: unknown): value is Setting {
-    return typeof value === "string" && VALID_SETTINGS.has(value);
+function isValidSection(value: unknown): value is Section {
+    return typeof value === "string" && VALID_SECTIONS.has(value);
 }
 
-// GET /setting?setting=XpConfig
-apiRoutes.get("/setting", (req: Request, res: Response) => {
-    const { setting } = req.query;
+function parseFieldPath(raw: unknown): string[] | null {
+    if (typeof raw !== "string" || !raw.trim()) return null;
+    const keys = raw.split(".").map((k) => k.trim());
+    if (keys.some((k) => !k || BLOCKED_KEYS.has(k))) return null;
+    return keys;
+}
 
-    if (!isValidSetting(setting)) {
+// GET /setting?section=Config&setting=switches.xpSwitch
+apiRoutes.get("/setting", (req: Request, res: Response) => {
+    const { section, setting } = req.query;
+
+    if (!isValidSection(section)) {
+        res.status(400).json({ error: "Invalid or missing 'section' query parameter." });
+        return;
+    }
+
+    const pathKeys = parseFieldPath(setting);
+    if (!pathKeys) {
         res.status(400).json({ error: "Invalid or missing 'setting' query parameter." });
         return;
     }
 
     try {
-        const data = readSetting(setting);
+        const data = readNestedSetting(section, pathKeys);
         res.json(data);
-    } catch (e) {
+    } catch {
         res.status(500).json({ error: "Failed to read setting." });
     }
 });
 
-// POST /setting
-// Expected JSON body: { "setting": "XpConfig", "field": "someKey", "value": 123 }
-apiRoutes.post("/setting", (req: Request, res: Response) => {
-    const { setting, field, value } = req.body ?? {};
+// GET /section?section=Config
+apiRoutes.get("/section", (req: Request, res: Response) => {
+    const { section } = req.query;
 
-    if (!isValidSetting(setting)) {
-        res.status(400).json({ error: "Invalid or missing 'setting' in request body." });
+    if (!isValidSection(section)) {
+        res.status(400).json({ error: "Invalid or missing 'section' query parameter." });
         return;
     }
 
-    if (typeof field !== "string" || !field.trim()) {
-        res.status(400).json({ error: "Invalid or missing 'field' in request body." });
+    try {
+        const data = readSection(section);
+        res.json(data);
+    } catch {
+        res.status(500).json({ error: "Failed to read section." });
+    }
+});
+
+// POST /settings
+// Expected JSON body: { "section": "Config", "settings": { "switches.xpSwitch": true } }
+apiRoutes.post("/settings", (req: Request, res: Response) => {
+    const { section, settings } = req.body ?? {};
+
+    if (!isValidSection(section)) {
+        res.status(400).json({ error: "Invalid or missing 'section' in request body." });
         return;
     }
 
-    if (value === undefined) {
-        res.status(400).json({ error: "Missing 'value' in request body." });
+    if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+        res.status(400).json({ error: "Invalid or missing 'settings' object in request body." });
         return;
     }
 
-    const success = updateSetting(setting, field as never, value as never);
+    for (const [field, value] of Object.entries(settings)) {
+        const pathKeys = parseFieldPath(field);
+        if (!pathKeys) {
+            res.status(400).json({ error: `Invalid setting key: '${field}'` });
+            return;
+        }
 
-    if (!success) {
-        res.status(500).json({ error: "Failed to update setting." });
-        return;
+        if (value === undefined) {
+            res.status(400).json({ error: `Missing value for setting: '${field}'` });
+            return;
+        }
+
+        const success = updateNestedSetting(section, pathKeys, value);
+        if (!success) {
+            res.status(500).json({ error: `Failed to update setting: '${field}'` });
+            return;
+        }
     }
 
-    res.json({ success: true, setting, field, value });
+    res.json({ success: true, section, settings });
 });
 
 // GET /xp
 apiRoutes.get("/xp", (_req: Request, res: Response) => {
     try {
-        const xpData = readSetting("Xp");
+        const xpData = readSection("Xp");
         res.json(xpData);
-    } catch (e) {
+    } catch {
         res.status(500).json({ error: "Failed to load XP data." });
     }
 });

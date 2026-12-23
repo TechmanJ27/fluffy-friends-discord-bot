@@ -1,7 +1,7 @@
 interface XpConfig {
     channels: {
-        voice: [],
-        text: [],
-        forum: []
+        voice: string[],
+        text: string[],
+        forum: string[]
     }
 }

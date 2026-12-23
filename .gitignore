@@ -6,5 +6,6 @@ dist
 *.js
 *.d.ts
 *.map
-.env
+*.env
+server/.env
 package-lock.json
